@@ -94,10 +94,10 @@ def classify_instrument(fullname):
         return "crypto", False, "keyword_match", is_money_market
     # Fixed income precedes commodities: "Goldman Sachs ... Credit" must not
     # be misclassified as gold merely because the issuer name starts with Goldman.
-    if any(k in fn for k in BOND_KEYWORDS) or re.search(r"\\bGOV\\b|\\bFIX\\s+\\d", fn):
+    if any(k in fn for k in BOND_KEYWORDS) or re.search(r"\bGOV\\b|\\bFIX\\s+\\d", fn):
         return "bond", False, "keyword_match", is_money_market
     # GOLD is matched as a whole word; substring matching also matched "Goldman".
-    if re.search(r"\\bGOLD\\b", fn) or any(k in fn for k in COMMODITY_KEYWORDS):
+    if re.search(r"\bGOLD\\b", fn) or any(k in fn for k in COMMODITY_KEYWORDS):
         return "commodity", False, "keyword_match", is_money_market
     if any(k in fn for k in EQUITY_KEYWORDS):
         return "equity", False, "keyword_match", is_money_market
