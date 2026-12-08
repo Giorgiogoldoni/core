@@ -42,11 +42,12 @@ BORSA_ITALIANA_SOURCE = os.path.join(
 # di credito non comuni) finiscono nel fallback "equity" con confidence "default_fallback".
 BOND_KEYWORDS = [
     "BOND", "GOVT", "GOVERNMENT", "TREASURY", "CORPORATE", "GILT", "BUND", "BTP",
-    "SOVEREIGN", "FIXED INCOME", "DURATION", "CLO", "CDO", "ABS", "MBS", "CREDIT",
-    "INFL-LINKED", "INFLATION", "SHORT MAT",
+    "SOVEREIGN", "FIXED INCOME", "FIXED", "DURATION", "CLO", "CDO", "ABS", "MBS",
+    "CREDIT", "HIGH YIELD", "INVESTMENT GRADE", "INFL-LINKED", "INFLATION",
+    "SHORT MAT",
 ]
 COMMODITY_KEYWORDS = [
-    "GOLD", "SILVER", "OIL", "GAS", "NATURAL GAS", "WHEAT", "SUGAR", "COFFEE",
+    "SILVER", "OIL", "GAS", "NATURAL GAS", "WHEAT", "SUGAR", "COFFEE",
     "COTTON", "COPPER", "PALLADIUM", "PLATINUM", "COMMODIT", "BRENT", "WTI",
 ]
 CRYPTO_KEYWORDS = [
@@ -91,10 +92,13 @@ def classify_instrument(fullname):
         return "leva_short", True, "keyword_match", is_money_market
     if any(k in fn for k in CRYPTO_KEYWORDS):
         return "crypto", False, "keyword_match", is_money_market
-    if any(k in fn for k in COMMODITY_KEYWORDS):
-        return "commodity", False, "keyword_match", is_money_market
-    if any(k in fn for k in BOND_KEYWORDS):
+    # Fixed income precedes commodities: "Goldman Sachs ... Credit" must not
+    # be misclassified as gold merely because the issuer name starts with Goldman.
+    if any(k in fn for k in BOND_KEYWORDS) or re.search(r"\\bGOV\\b|\\bFIX\\s+\\d", fn):
         return "bond", False, "keyword_match", is_money_market
+    # GOLD is matched as a whole word; substring matching also matched "Goldman".
+    if re.search(r"\\bGOLD\\b", fn) or any(k in fn for k in COMMODITY_KEYWORDS):
+        return "commodity", False, "keyword_match", is_money_market
     if any(k in fn for k in EQUITY_KEYWORDS):
         return "equity", False, "keyword_match", is_money_market
     return "equity", False, "default_fallback", is_money_market
