@@ -1,6 +1,11 @@
 name: Aggiorna Universo e Calcola Score
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/discover_universe.py'
+      - '.github/workflows/update.yml'
   schedule:
     # Esegue da lunedì a venerdì alle 18:00 UTC (dopo le chiusure di mercato)
     - cron: '0 18 * * 1-5'
@@ -31,6 +36,28 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pandas numpy yfinance openpyxl joblib scikit-learn==1.8.0 reportlab
+
+      - name: Test classificazione strumenti
+        run: |
+          python - <<'PY'
+          import importlib.util
+          spec = importlib.util.spec_from_file_location("discover_universe", "scripts/discover_universe.py")
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          cases = {
+              "Goldman Sachs EUR Investment Grade Corporate Bond Active UCITS ETF": "bond",
+              "Goldman Sachs Global Credit Plus Active UCITS ETF": "bond",
+              "AMUNDI FIX 28 EU GOV BROAD UCITS ETF": "bond",
+              "Gold ETC": "commodity",
+              "Janus Henderson Japan High Conviction Equity UCITS ETF": "equity",
+              "Leverage Shares -3x Short MicroStrategy ETP": "leva_short",
+          }
+          for name, expected in cases.items():
+              actual = mod.classify_instrument(name)[0]
+              print(f"{actual:12} | {name}")
+              assert actual == expected, f"{name}: atteso {expected}, ottenuto {actual}"
+          print("Classificazione strumenti: OK")
+          PY
 
       - name: Esegui Screening e Calcolo Score
         run: |
